@@ -9,6 +9,9 @@ rest and water breaks for the bullocks.
 Open `index.html` in a modern browser. No build step or external dependencies
 are required.
 
+The included GitHub Actions workflow publishes the site to GitHub Pages when
+changes are pushed to `main`.
+
 ## How to play
 
 - Choose a village route, cart style, and relaxed practice or friendly race.
