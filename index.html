@@ -296,13 +296,13 @@
         <div class="race-head">
           <div>
             <div class="race-title" id="routeTitle">The Riverside Road</div>
-            <div class="race-subtitle" id="modeSubtitle">A gentle ride through the countryside</div>
+            <div class="race-subtitle" id="modeSubtitle">Driver's view · a gentle ride through the countryside</div>
           </div>
           <div class="race-status"><span class="status-dot"></span><span id="statusText">Ready when you are</span></div>
         </div>
 
         <div class="scene-wrap">
-          <canvas id="gameCanvas" aria-label="Illustrated village road and bullock carts"></canvas>
+          <canvas id="gameCanvas" aria-label="Driver's view from a bullock cart, looking over two bulls along a winding village road"></canvas>
           <div class="scene-hud" aria-live="polite">
             <div class="hud-pill"><span>Distance</span> <b id="distanceText">0 m</b></div>
             <div class="hud-pill"><span>Position</span> <b id="positionText">—</b></div>
@@ -596,6 +596,68 @@
         ctx.restore();
       }
 
+      function drawDriverView(centerX, worldH, palette) {
+        const oxScale = 1.8;
+        const oxY = worldH * .84;
+        const oxOffset = 34;
+        const leftX = centerX - oxOffset;
+        const rightX = centerX + oxOffset;
+        const handY = worldH + 10;
+
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#60492f";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(centerX - 72, handY);
+        ctx.quadraticCurveTo(leftX - 22, worldH * .76, leftX, oxY - 12);
+        ctx.moveTo(centerX + 72, handY);
+        ctx.quadraticCurveTo(rightX + 22, worldH * .76, rightX, oxY - 12);
+        ctx.stroke();
+        ctx.strokeStyle = "#dfc18d";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(centerX - 70, handY);
+        ctx.quadraticCurveTo(leftX - 20, worldH * .76, leftX, oxY - 12);
+        ctx.moveTo(centerX + 70, handY);
+        ctx.quadraticCurveTo(rightX + 20, worldH * .76, rightX, oxY - 12);
+        ctx.stroke();
+
+        ctx.strokeStyle = palette.body;
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        ctx.moveTo(centerX - 94, worldH + 17);
+        ctx.quadraticCurveTo(centerX - 72, worldH - 12, centerX - 58, worldH - 32);
+        ctx.moveTo(centerX + 94, worldH + 17);
+        ctx.quadraticCurveTo(centerX + 72, worldH - 12, centerX + 58, worldH - 32);
+        ctx.stroke();
+        ctx.fillStyle = "#b98258";
+        ctx.beginPath();
+        ctx.ellipse(centerX - 58, worldH - 32, 9, 6, -.35, 0, Math.PI * 2);
+        ctx.ellipse(centerX + 58, worldH - 32, 9, 6, .35, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawOx(leftX, oxY, oxScale, "#d4c3a2", palette.cloth);
+        drawOx(rightX, oxY, oxScale, "#987553", palette.trim);
+
+        ctx.strokeStyle = "#705335";
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(leftX - 22, oxY - 13); ctx.lineTo(rightX + 22, oxY - 13); ctx.stroke();
+        ctx.strokeStyle = "#d3b46e";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(leftX - 22, oxY - 16); ctx.lineTo(rightX + 22, oxY - 16); ctx.stroke();
+
+        const railY = worldH - 13;
+        ctx.fillStyle = "#4c392b";
+        ctx.beginPath(); ctx.moveTo(0, railY + 9); ctx.lineTo(0, railY - 2); ctx.quadraticCurveTo(centerX, railY - 27, 700, railY - 2); ctx.lineTo(700, railY + 9); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = palette.body;
+        ctx.beginPath(); ctx.moveTo(0, railY + 2); ctx.quadraticCurveTo(centerX, railY - 21, 700, railY + 2); ctx.lineTo(700, railY + 9); ctx.lineTo(0, railY + 9); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = palette.trim;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, railY + 2); ctx.quadraticCurveTo(centerX, railY - 21, 700, railY + 2); ctx.stroke();
+        ctx.restore();
+      }
+
       function drawScene(timestamp) {
         const rect = canvas.getBoundingClientRect();
         const w = rect.width || 700;
@@ -692,9 +754,13 @@
           }
         }
 
-        const roadCenter = progress =>
+        const playerProgress = .82;
+        const rawRoadCenter = progress =>
           350 + Math.sin(progress * Math.PI * 1.65 + motion * .0009) * 58 +
           Math.sin(progress * Math.PI * 3.2 + motion * .0005) * 18;
+        const cameraOffset = rawRoadCenter(playerProgress) - 350 +
+          state.lane * (34 + playerProgress * 78) * .56;
+        const roadCenter = progress => rawRoadCenter(progress) - cameraOffset;
         const roadHalfWidth = progress => 34 + progress * 78;
         const roadY = progress => horizon + 8 + progress * (worldH - horizon - 8);
         const traceRoadEdge = (offset, reverse = false, startNew = false) => {
@@ -782,9 +848,8 @@
           drawCart(x, y, depth, { body: racer.color, trim: "#d8bd7d", cloth: racer.cloth }, racer.name);
         });
 
-        const playerProgress = .82;
-        const playerX = roadCenter(playerProgress) + state.lane * roadHalfWidth(playerProgress) * .56;
-        drawCart(playerX, worldH * .82, 1.05, carts[cartSelect.value], "You", true);
+        const playerX = 350;
+        drawDriverView(playerX, worldH, carts[cartSelect.value]);
         if (state.celebration > 0) {
           ctx.fillStyle = "#fff2a1";
           ctx.font = "900 22px system-ui";
@@ -942,8 +1007,8 @@
       });
       modeSelect.addEventListener("change", () => {
         document.getElementById("modeSubtitle").textContent = modeSelect.value === "practice"
-          ? "A gentle ride through the countryside"
-          : "A friendly 1,000 metre village race";
+          ? "Driver's view · a gentle countryside ride"
+          : "Driver's view · a friendly 1,000 metre race";
       });
       soundToggle.addEventListener("click", () => {
         state.sound = !state.sound;
