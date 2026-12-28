@@ -15,7 +15,8 @@ changes are pushed to `main`.
 
 ## How to play
 
-- Choose a village route, cart style, and relaxed practice or friendly race.
+- Choose from sandy, cobblestone, or rough field routes; pick one of six cart
+  designs; then try relaxed practice or a friendly race.
 - Use the left and right arrow keys to steer and hold the up arrow to move.
 - On touch screens, hold the on-screen arrow and Go buttons.
 - Use the sound button to mute or play the synthesized village soundscape.

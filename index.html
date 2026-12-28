@@ -296,7 +296,7 @@
         <div class="race-head">
           <div>
             <div class="race-title" id="routeTitle">The Riverside Road</div>
-            <div class="race-subtitle" id="modeSubtitle">Driver's view · a gentle ride through the countryside</div>
+            <div class="race-subtitle" id="modeSubtitle">Driver's view · sandy riverside trail · relaxed ride</div>
           </div>
           <div class="race-status"><span class="status-dot"></span><span id="statusText">Ready when you are</span></div>
         </div>
@@ -345,6 +345,8 @@
               <option value="wood">Classic Wooden</option>
               <option value="festival">Festival Colors</option>
               <option value="farm">Sturdy Farm Cart</option>
+              <option value="bamboo">Bamboo Passenger Cart</option>
+              <option value="canopy">Canopy Travel Cart</option>
               <option value="racer">Village Racer</option>
             </select>
           </div>
@@ -388,15 +390,17 @@
       const soundToggle = document.getElementById("soundToggle");
       const held = new Set();
       const routeInfo = {
-        river: { name: "The Riverside Road", short: "Riverside Road", ground: "#9bc47c", road: "#bd9b6b", trim: "#e5d3aa", detail: "#7bb9c6", scene: "river" },
-        market: { name: "The Bustling Market Lane", short: "Market Lane", ground: "#c5bd82", road: "#b49269", trim: "#e8d2a4", detail: "#d87751", scene: "market" },
-        fields: { name: "The Golden Field Track", short: "Golden Fields", ground: "#c4c56f", road: "#bda173", trim: "#e8d9ad", detail: "#e0b84c", scene: "fields" }
+        river: { name: "The Riverside Road", short: "Riverside Road", roadDescription: "sandy riverside trail", ground: "#9bc47c", road: "#bd9b6b", trim: "#e5d3aa", detail: "#7bb9c6", scene: "river", bend: 43, smallBend: 13, turns: 1.35, width: 70, surface: "sandy" },
+        market: { name: "The Bustling Market Lane", short: "Market Lane", roadDescription: "cobblestone market lane", ground: "#c5bd82", road: "#b49269", trim: "#e8d2a4", detail: "#d87751", scene: "market", bend: 24, smallBend: 9, turns: 1.05, width: 88, surface: "cobble" },
+        fields: { name: "The Golden Field Track", short: "Golden Fields", roadDescription: "rough, rutted field track", ground: "#c4c56f", road: "#bda173", trim: "#e8d9ad", detail: "#e0b84c", scene: "fields", bend: 78, smallBend: 24, turns: 2.05, width: 62, surface: "rough" }
       };
       const carts = {
-        wood: { name: "Classic Wooden", icon: "🛞", body: "#99633d", trim: "#dbb878", cloth: "#d9c99c" },
-        festival: { name: "Festival Colors", icon: "🎨", body: "#a64043", trim: "#f1c64c", cloth: "#4b8c68" },
-        farm: { name: "Sturdy Farm Cart", icon: "🌾", body: "#596d43", trim: "#c9a15d", cloth: "#c29b63" },
-        racer: { name: "Village Racer", icon: "🏁", body: "#416b7a", trim: "#e5ca78", cloth: "#e6e1d0" }
+        wood: { name: "Classic Wooden", icon: "🛞", body: "#99633d", trim: "#dbb878", cloth: "#d9c99c", style: "wood" },
+        festival: { name: "Festival Colors", icon: "🎨", body: "#a64043", trim: "#f1c64c", cloth: "#4b8c68", style: "festival" },
+        farm: { name: "Sturdy Farm Cart", icon: "🌾", body: "#596d43", trim: "#c9a15d", cloth: "#c29b63", style: "farm" },
+        bamboo: { name: "Bamboo Passenger Cart", icon: "🎋", body: "#8a7545", trim: "#d9c17b", cloth: "#b8aa78", style: "bamboo" },
+        canopy: { name: "Canopy Travel Cart", icon: "⛺", body: "#527a70", trim: "#e5c27b", cloth: "#d4a47b", style: "canopy" },
+        racer: { name: "Village Racer", icon: "🏁", body: "#416b7a", trim: "#e5ca78", cloth: "#e6e1d0", style: "racer" }
       };
       const racers = [
         { name: "Malli", lane: -0.55, distance: 19, pace: 0.94, color: "#b9513d", cloth: "#e1bc62" },
@@ -655,6 +659,64 @@
         ctx.strokeStyle = palette.trim;
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(0, railY + 2); ctx.quadraticCurveTo(centerX, railY - 21, 700, railY + 2); ctx.stroke();
+        if (palette.style === "festival") {
+          const colors = ["#f3ce58", "#5a9a69", "#d9e3ca", "#d66b51"];
+          for (let i = 0; i < 16; i++) {
+            const x = 14 + i * 44;
+            const y = railY - 4 - Math.sin((x / 700) * Math.PI) * 17;
+            ctx.fillStyle = colors[i % colors.length];
+            ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 10); ctx.closePath(); ctx.fill();
+          }
+        } else if (palette.style === "farm") {
+          ctx.strokeStyle = "#554b38";
+          ctx.lineWidth = 4;
+          [24, 78, 622, 676].forEach(x => {
+            ctx.beginPath(); ctx.moveTo(x, railY - 5); ctx.lineTo(x, railY + 8); ctx.stroke();
+          });
+          ctx.fillStyle = "#d7c08b";
+          [24, 78, 622, 676].forEach(x => {
+            ctx.beginPath(); ctx.arc(x, railY + 2, 2, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (palette.style === "bamboo") {
+          ctx.strokeStyle = "#665534";
+          ctx.lineWidth = 1.5;
+          for (let i = 1; i < 6; i++) {
+            const x = i * 100;
+            ctx.beginPath(); ctx.moveTo(x, railY - 2); ctx.lineTo(x, railY + 8); ctx.stroke();
+          }
+          ctx.strokeStyle = "#eddda9";
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(0, railY + 5); ctx.quadraticCurveTo(centerX, railY - 15, 700, railY + 5); ctx.stroke();
+        } else if (palette.style === "canopy") {
+          ctx.fillStyle = palette.cloth;
+          ctx.beginPath(); ctx.moveTo(18, railY - 2); ctx.quadraticCurveTo(centerX, railY - 20, 682, railY - 2); ctx.lineTo(682, railY + 4); ctx.quadraticCurveTo(centerX, railY - 14, 18, railY + 4); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = palette.trim;
+          [90, 205, 320, 435, 550, 665].forEach(x => {
+            const y = railY - 2 - Math.sin((x / 700) * Math.PI) * 15;
+            ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (palette.style === "racer") {
+          ctx.strokeStyle = "#ecf0dc";
+          ctx.lineWidth = 3;
+          [-7, 7].forEach(offset => {
+            ctx.beginPath();
+            ctx.moveTo(centerX + offset, railY - 15);
+            ctx.quadraticCurveTo(centerX + offset * .5, railY - 7, centerX, railY + 5);
+            ctx.stroke();
+          });
+          ctx.fillStyle = "#f3ead4";
+          ctx.fillRect(centerX - 10, railY - 8, 20, 5);
+          ctx.fillStyle = palette.body;
+          ctx.fillRect(centerX - 8, railY - 7, 8, 3);
+          ctx.fillRect(centerX + 1, railY - 7, 8, 3);
+        } else {
+          ctx.strokeStyle = "#603f2f";
+          ctx.lineWidth = 1.5;
+          for (let i = 0; i < 5; i++) {
+            const y = railY - 1 + i * 2.2;
+            ctx.beginPath(); ctx.moveTo(24, y); ctx.quadraticCurveTo(centerX, y - 18, 676, y); ctx.stroke();
+          }
+        }
         ctx.restore();
       }
 
@@ -756,12 +818,12 @@
 
         const playerProgress = .82;
         const rawRoadCenter = progress =>
-          350 + Math.sin(progress * Math.PI * 1.65 + motion * .0009) * 58 +
-          Math.sin(progress * Math.PI * 3.2 + motion * .0005) * 18;
+          350 + Math.sin(progress * Math.PI * route.turns + motion * .0009) * route.bend +
+          Math.sin(progress * Math.PI * route.turns * 2.15 + motion * .0005) * route.smallBend;
         const cameraOffset = rawRoadCenter(playerProgress) - 350 +
           state.lane * (34 + playerProgress * 78) * .56;
         const roadCenter = progress => rawRoadCenter(progress) - cameraOffset;
-        const roadHalfWidth = progress => 34 + progress * 78;
+        const roadHalfWidth = progress => 31 + progress * route.width;
         const roadY = progress => horizon + 8 + progress * (worldH - horizon - 8);
         const traceRoadEdge = (offset, reverse = false, startNew = false) => {
           const steps = 24;
@@ -811,14 +873,19 @@
           const x = roadCenter(progress) + Math.sin(i * 18.7) * halfWidth * .78;
           const y = roadY(progress) + ((i * 19) % 13) - 6;
           const size = .7 + progress * 3.2;
-          if (i % 4 === 0) {
+          if (route.surface === "cobble") {
+            ctx.fillStyle = i % 2 ? "#82684f99" : "#d1b58a99";
+            ctx.beginPath(); ctx.ellipse(x, y, size * 1.8, size * .82, Math.sin(i) * .18, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#795e4870"; ctx.lineWidth = Math.max(.5, progress);
+            ctx.beginPath(); ctx.ellipse(x, y, size * 1.8, size * .82, Math.sin(i) * .18, 0, Math.PI * 2); ctx.stroke();
+          } else if (i % (route.surface === "rough" ? 3 : 5) === 0) {
             ctx.fillStyle = "#7466538a";
-            ctx.beginPath(); ctx.ellipse(x, y, size * 1.5, size * .72, .2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(x, y, size * (route.surface === "rough" ? 2 : 1.5), size * .72, .2, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = "#d9c19a80";
             ctx.beginPath(); ctx.ellipse(x - size * .3, y - size * .3, size * .7, size * .35, -.2, 0, Math.PI * 2); ctx.fill();
           } else {
-            ctx.fillStyle = i % 2 ? "#e6ce9c62" : "#805f4160";
-            ctx.beginPath(); ctx.ellipse(x, y, size * 1.7, size * .42, Math.sin(i) * .1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = i % 2 ? "#e6ce9c72" : "#805f4150";
+            ctx.beginPath(); ctx.ellipse(x, y, size * 1.7, size * .35, Math.sin(i) * .1, 0, Math.PI * 2); ctx.fill();
           }
         }
 
@@ -931,6 +998,13 @@
         setTimeout(() => tone(988, .22, "sine", .04), 150);
       }
 
+      function updateSubtitle() {
+        const roadDescription = routeInfo[routeSelect.value].roadDescription;
+        const rideDescription = modeSelect.value === "practice" ? "relaxed ride" : "friendly 1,000 metre race";
+        document.getElementById("modeSubtitle").textContent =
+          `Driver's view · ${roadDescription} · ${rideDescription}`;
+      }
+
       function tick(now) {
         const dt = Math.min((now - state.last) / 1000, .05);
         state.last = now;
@@ -997,6 +1071,7 @@
       startButton.addEventListener("click", beginRide);
       routeSelect.addEventListener("change", () => {
         document.getElementById("routeTitle").textContent = routeInfo[routeSelect.value].name;
+        updateSubtitle();
         drawScene(0);
       });
       cartSelect.addEventListener("change", () => {
@@ -1006,9 +1081,7 @@
         drawScene(0);
       });
       modeSelect.addEventListener("change", () => {
-        document.getElementById("modeSubtitle").textContent = modeSelect.value === "practice"
-          ? "Driver's view · a gentle countryside ride"
-          : "Driver's view · a friendly 1,000 metre race";
+        updateSubtitle();
       });
       soundToggle.addEventListener("click", () => {
         state.sound = !state.sound;
