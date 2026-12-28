@@ -296,13 +296,13 @@
         <div class="race-head">
           <div>
             <div class="race-title" id="routeTitle">The Riverside Road</div>
-            <div class="race-subtitle" id="modeSubtitle">Driver's view · sandy riverside trail · relaxed ride</div>
+            <div class="race-subtitle" id="modeSubtitle">Chase view · sandy riverside trail · relaxed ride</div>
           </div>
           <div class="race-status"><span class="status-dot"></span><span id="statusText">Ready when you are</span></div>
         </div>
 
         <div class="scene-wrap">
-          <canvas id="gameCanvas" aria-label="Driver's view from a bullock cart, looking over two bulls along a winding village road"></canvas>
+          <canvas id="gameCanvas" aria-label="Chase view of your bullock cart and its opponents on a winding village road"></canvas>
           <div class="scene-hud" aria-live="polite">
             <div class="hud-pill"><span>Distance</span> <b id="distanceText">0 m</b></div>
             <div class="hud-pill"><span>Position</span> <b id="positionText">—</b></div>
@@ -578,6 +578,47 @@
         ctx.fillStyle = "#e7d3a2";
         ctx.fillRect(-17, -3, 34, 1);
         ctx.fillRect(-17, 1, 34, 1);
+        if (palette.style === "festival") {
+          const colors = ["#f3ce58", "#5a9a69", "#d9e3ca", "#d66b51"];
+          for (let i = 0; i < 5; i++) {
+            const flagX = -16 + i * 8;
+            ctx.fillStyle = colors[i % colors.length];
+            ctx.beginPath(); ctx.moveTo(flagX - 2, -11); ctx.lineTo(flagX + 2, -11); ctx.lineTo(flagX, -7); ctx.closePath(); ctx.fill();
+          }
+          ctx.fillStyle = palette.trim;
+          ctx.beginPath(); ctx.arc(0, -3, 2, 0, Math.PI * 2); ctx.fill();
+        } else if (palette.style === "farm") {
+          ctx.strokeStyle = "#493f32"; ctx.lineWidth = 2;
+          [-15, 15].forEach(bracketX => {
+            ctx.beginPath(); ctx.moveTo(bracketX, -7); ctx.lineTo(bracketX, 7); ctx.stroke();
+          });
+          ctx.fillStyle = "#dbc88f";
+          [-15, 15].forEach(rivetX => {
+            ctx.beginPath(); ctx.arc(rivetX, -1, 1.2, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (palette.style === "bamboo") {
+          ctx.strokeStyle = "#ead8a0"; ctx.lineWidth = 1.2;
+          for (let slat = -14; slat <= 14; slat += 7) {
+            ctx.beginPath(); ctx.moveTo(slat, -5); ctx.lineTo(slat, 5); ctx.stroke();
+          }
+          ctx.strokeStyle = "#5f5137"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(-17, -1); ctx.lineTo(17, -1); ctx.stroke();
+        } else if (palette.style === "canopy") {
+          ctx.strokeStyle = "#654b38"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(-19, -8); ctx.lineTo(-19, -26); ctx.moveTo(19, -8); ctx.lineTo(19, -26); ctx.stroke();
+          ctx.fillStyle = palette.cloth;
+          ctx.beginPath(); ctx.moveTo(-23, -25); ctx.quadraticCurveTo(0, -34, 23, -25); ctx.lineTo(20, -22); ctx.quadraticCurveTo(0, -29, -20, -22); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = palette.trim; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(-20, -22); ctx.quadraticCurveTo(0, -29, 20, -22); ctx.stroke();
+        } else if (palette.style === "racer") {
+          ctx.fillStyle = "#e9e3cb";
+          ctx.fillRect(-2, -7, 4, 14);
+          ctx.fillStyle = palette.body;
+          ctx.fillRect(-1, -6, 2, 12);
+        } else {
+          ctx.strokeStyle = "#633f2c"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(-15, -3); ctx.lineTo(15, -3); ctx.moveTo(-13, 3); ctx.lineTo(13, 3); ctx.stroke();
+        }
         ctx.fillStyle = palette.trim;
         ctx.beginPath(); ctx.moveTo(-22, -7); ctx.lineTo(-19, -12); ctx.lineTo(19, -12); ctx.lineTo(22, -7); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#916d48";
@@ -596,126 +637,6 @@
           ctx.font = "700 9px system-ui";
           ctx.textAlign = "center";
           ctx.fillText(name, 0, 24);
-        }
-        ctx.restore();
-      }
-
-      function drawDriverView(centerX, worldH, palette) {
-        const oxScale = 1.8;
-        const oxY = worldH * .84;
-        const oxOffset = 34;
-        const leftX = centerX - oxOffset;
-        const rightX = centerX + oxOffset;
-        const handY = worldH + 10;
-
-        ctx.save();
-        ctx.lineCap = "round";
-        ctx.strokeStyle = "#60492f";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(centerX - 72, handY);
-        ctx.quadraticCurveTo(leftX - 22, worldH * .76, leftX, oxY - 12);
-        ctx.moveTo(centerX + 72, handY);
-        ctx.quadraticCurveTo(rightX + 22, worldH * .76, rightX, oxY - 12);
-        ctx.stroke();
-        ctx.strokeStyle = "#dfc18d";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(centerX - 70, handY);
-        ctx.quadraticCurveTo(leftX - 20, worldH * .76, leftX, oxY - 12);
-        ctx.moveTo(centerX + 70, handY);
-        ctx.quadraticCurveTo(rightX + 20, worldH * .76, rightX, oxY - 12);
-        ctx.stroke();
-
-        ctx.strokeStyle = palette.body;
-        ctx.lineWidth = 18;
-        ctx.beginPath();
-        ctx.moveTo(centerX - 94, worldH + 17);
-        ctx.quadraticCurveTo(centerX - 72, worldH - 12, centerX - 58, worldH - 32);
-        ctx.moveTo(centerX + 94, worldH + 17);
-        ctx.quadraticCurveTo(centerX + 72, worldH - 12, centerX + 58, worldH - 32);
-        ctx.stroke();
-        ctx.fillStyle = "#b98258";
-        ctx.beginPath();
-        ctx.ellipse(centerX - 58, worldH - 32, 9, 6, -.35, 0, Math.PI * 2);
-        ctx.ellipse(centerX + 58, worldH - 32, 9, 6, .35, 0, Math.PI * 2);
-        ctx.fill();
-
-        drawOx(leftX, oxY, oxScale, "#d4c3a2", palette.cloth);
-        drawOx(rightX, oxY, oxScale, "#987553", palette.trim);
-
-        ctx.strokeStyle = "#705335";
-        ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.moveTo(leftX - 22, oxY - 13); ctx.lineTo(rightX + 22, oxY - 13); ctx.stroke();
-        ctx.strokeStyle = "#d3b46e";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(leftX - 22, oxY - 16); ctx.lineTo(rightX + 22, oxY - 16); ctx.stroke();
-
-        const railY = worldH - 13;
-        ctx.fillStyle = "#4c392b";
-        ctx.beginPath(); ctx.moveTo(0, railY + 9); ctx.lineTo(0, railY - 2); ctx.quadraticCurveTo(centerX, railY - 27, 700, railY - 2); ctx.lineTo(700, railY + 9); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = palette.body;
-        ctx.beginPath(); ctx.moveTo(0, railY + 2); ctx.quadraticCurveTo(centerX, railY - 21, 700, railY + 2); ctx.lineTo(700, railY + 9); ctx.lineTo(0, railY + 9); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = palette.trim;
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(0, railY + 2); ctx.quadraticCurveTo(centerX, railY - 21, 700, railY + 2); ctx.stroke();
-        if (palette.style === "festival") {
-          const colors = ["#f3ce58", "#5a9a69", "#d9e3ca", "#d66b51"];
-          for (let i = 0; i < 16; i++) {
-            const x = 14 + i * 44;
-            const y = railY - 4 - Math.sin((x / 700) * Math.PI) * 17;
-            ctx.fillStyle = colors[i % colors.length];
-            ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 10); ctx.closePath(); ctx.fill();
-          }
-        } else if (palette.style === "farm") {
-          ctx.strokeStyle = "#554b38";
-          ctx.lineWidth = 4;
-          [24, 78, 622, 676].forEach(x => {
-            ctx.beginPath(); ctx.moveTo(x, railY - 5); ctx.lineTo(x, railY + 8); ctx.stroke();
-          });
-          ctx.fillStyle = "#d7c08b";
-          [24, 78, 622, 676].forEach(x => {
-            ctx.beginPath(); ctx.arc(x, railY + 2, 2, 0, Math.PI * 2); ctx.fill();
-          });
-        } else if (palette.style === "bamboo") {
-          ctx.strokeStyle = "#665534";
-          ctx.lineWidth = 1.5;
-          for (let i = 1; i < 6; i++) {
-            const x = i * 100;
-            ctx.beginPath(); ctx.moveTo(x, railY - 2); ctx.lineTo(x, railY + 8); ctx.stroke();
-          }
-          ctx.strokeStyle = "#eddda9";
-          ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(0, railY + 5); ctx.quadraticCurveTo(centerX, railY - 15, 700, railY + 5); ctx.stroke();
-        } else if (palette.style === "canopy") {
-          ctx.fillStyle = palette.cloth;
-          ctx.beginPath(); ctx.moveTo(18, railY - 2); ctx.quadraticCurveTo(centerX, railY - 20, 682, railY - 2); ctx.lineTo(682, railY + 4); ctx.quadraticCurveTo(centerX, railY - 14, 18, railY + 4); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = palette.trim;
-          [90, 205, 320, 435, 550, 665].forEach(x => {
-            const y = railY - 2 - Math.sin((x / 700) * Math.PI) * 15;
-            ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
-          });
-        } else if (palette.style === "racer") {
-          ctx.strokeStyle = "#ecf0dc";
-          ctx.lineWidth = 3;
-          [-7, 7].forEach(offset => {
-            ctx.beginPath();
-            ctx.moveTo(centerX + offset, railY - 15);
-            ctx.quadraticCurveTo(centerX + offset * .5, railY - 7, centerX, railY + 5);
-            ctx.stroke();
-          });
-          ctx.fillStyle = "#f3ead4";
-          ctx.fillRect(centerX - 10, railY - 8, 20, 5);
-          ctx.fillStyle = palette.body;
-          ctx.fillRect(centerX - 8, railY - 7, 8, 3);
-          ctx.fillRect(centerX + 1, railY - 7, 8, 3);
-        } else {
-          ctx.strokeStyle = "#603f2f";
-          ctx.lineWidth = 1.5;
-          for (let i = 0; i < 5; i++) {
-            const y = railY - 1 + i * 2.2;
-            ctx.beginPath(); ctx.moveTo(24, y); ctx.quadraticCurveTo(centerX, y - 18, 676, y); ctx.stroke();
-          }
         }
         ctx.restore();
       }
@@ -916,7 +837,7 @@
         });
 
         const playerX = 350;
-        drawDriverView(playerX, worldH, carts[cartSelect.value]);
+        drawCart(playerX, worldH * .82, 1.05, carts[cartSelect.value], "You", true);
         if (state.celebration > 0) {
           ctx.fillStyle = "#fff2a1";
           ctx.font = "900 22px system-ui";
@@ -1002,7 +923,7 @@
         const roadDescription = routeInfo[routeSelect.value].roadDescription;
         const rideDescription = modeSelect.value === "practice" ? "relaxed ride" : "friendly 1,000 metre race";
         document.getElementById("modeSubtitle").textContent =
-          `Driver's view · ${roadDescription} · ${rideDescription}`;
+          `Chase view · ${roadDescription} · ${rideDescription}`;
       }
 
       function tick(now) {

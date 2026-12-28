@@ -1,8 +1,8 @@
 # Village Cart Rally
 
 A small, family-friendly browser game prototype about traditional bullock-cart
-racing on village roads. Play from the driver's seat, looking over a pair of
-bulls on winding dirt trails. The carts are cosmetic only, and the game
+racing on village roads. Follow your own cart from behind as a pair of bulls
+pull it along winding dirt trails. The carts are cosmetic only, and the game
 encourages rest and water breaks for the bullocks.
 
 ## Play locally
