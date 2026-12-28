@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5eddb">
+  <meta name="description" content="Take a friendly bullock-cart race down sunny village roads. Pick a cart, hear the village, and race at your own pace.">
+  <link rel="icon" href="data:,">
+  <title>Village Cart Rally</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #263b30;
+      --muted: #68786a;
+      --paper: #fffdf6;
+      --line: #e8dfcb;
+      --green: #356847;
+      --green-dark: #234a34;
+      --gold: #e6a845;
+      --rust: #b95d3d;
+      --shadow: 0 18px 50px #48381917;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 10% 12%, #f9e9c7 0, transparent 30rem),
+        linear-gradient(145deg, #f8f2e4, #e9f0df 70%, #e5eddc);
+      color: var(--ink);
+      font: 16px/1.45 ui-rounded, "Avenir Next", Avenir, system-ui, sans-serif;
+    }
+
+    button, select { font: inherit; }
+    button { color: inherit; }
+
+    .page {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 22px 0 32px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border-radius: 16px;
+      background: #dce9cf;
+      font-size: 27px;
+      box-shadow: inset 0 0 0 1px #bfd0b6;
+    }
+    .brand h1 { margin: 0; font-size: clamp(20px, 3vw, 26px); letter-spacing: -.04em; }
+    .brand p { margin: 1px 0 0; color: var(--muted); font-size: 13px; }
+
+    .sound-button, .secondary-button {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fffdf6d9;
+      padding: 10px 15px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .sound-button:hover, .secondary-button:hover { transform: translateY(-2px); box-shadow: 0 6px 16px #273c2b16; }
+    button:focus-visible, select:focus-visible { outline: 3px solid #d99b3a; outline-offset: 3px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 286px;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .game-card, .side-card {
+      border: 1px solid #e7deca;
+      border-radius: 24px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .game-card { overflow: hidden; }
+    .race-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 17px 20px 14px;
+    }
+    .race-title { font-weight: 850; letter-spacing: -.02em; }
+    .race-subtitle { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .race-status {
+      display: inline-flex;
+      gap: 7px;
+      align-items: center;
+      border-radius: 999px;
+      background: #edf3e6;
+      padding: 7px 11px;
+      color: #426246;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #6ea568; }
+
+    .scene-wrap {
+      position: relative;
+      margin: 0 12px;
+      overflow: hidden;
+      border-radius: 18px;
+      background: #b8dba0;
+      aspect-ratio: 16 / 9;
+      min-height: 270px;
+      box-shadow: inset 0 0 0 1px #273b3022;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .scene-hud {
+      position: absolute;
+      inset: 12px 12px auto;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      border: 1px solid #ffffff72;
+      border-radius: 12px;
+      background: #fffdf0e8;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 3px 12px #20322118;
+      backdrop-filter: blur(6px);
+    }
+    .hud-pill span { color: #71806d; font-weight: 650; }
+
+    .scene-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: linear-gradient(#1b30262b, #1b30263b);
+      text-align: center;
+    }
+    .overlay-panel {
+      width: min(360px, 100%);
+      border: 1px solid #fff9;
+      border-radius: 22px;
+      background: #fffdf2f2;
+      padding: 20px 22px;
+      box-shadow: 0 15px 40px #1e352c33;
+      backdrop-filter: blur(8px);
+    }
+    .scene-overlay[hidden] { display: none; }
+    .overlay-icon { font-size: 35px; line-height: 1; }
+    .overlay-panel h2 { margin: 9px 0 4px; font-size: 23px; letter-spacing: -.04em; }
+    .overlay-panel p { margin: 0 auto 15px; max-width: 290px; color: var(--muted); font-size: 14px; }
+    .primary-button {
+      border: 0;
+      border-radius: 13px;
+      background: var(--green);
+      color: white;
+      padding: 11px 20px;
+      font-weight: 850;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--green-dark);
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .primary-button:hover { background: #3e7650; transform: translateY(-1px); box-shadow: 0 6px 0 var(--green-dark); }
+    .primary-button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--green-dark); }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 18px 17px;
+    }
+    .hint { color: var(--muted); font-size: 12px; }
+    .hint strong { color: var(--ink); }
+    .drive-controls { display: flex; gap: 8px; }
+    .drive-button {
+      min-width: 48px;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f9f5e9;
+      font-weight: 850;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .drive-button.go { min-width: 86px; border-color: #c9d8bd; background: #e9f1e2; color: #315a3b; }
+    .drive-button:active, .drive-button.pressed { transform: translateY(2px); background: #e8dfcb; }
+    .drive-button.go:active, .drive-button.go.pressed { background: #d6e5ce; }
+
+    .side-card { padding: 19px; }
+    .side-card + .side-card { margin-top: 14px; }
+    .side-title { margin: 0 0 13px; font-size: 16px; letter-spacing: -.02em; }
+    .field { margin: 0 0 14px; }
+    .field label { display: block; margin-bottom: 6px; color: #586a5b; font-size: 12px; font-weight: 800; }
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fffef9;
+      color: var(--ink);
+      padding: 10px 11px;
+      font-weight: 700;
+    }
+    .cart-preview {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      border-radius: 14px;
+      background: #f4f0e2;
+      padding: 12px;
+      margin: 2px 0 14px;
+    }
+    .cart-preview-icon {
+      display: grid;
+      width: 43px;
+      height: 43px;
+      place-items: center;
+      border-radius: 13px;
+      background: #e3e9d8;
+      font-size: 24px;
+    }
+    .cart-preview strong { display: block; font-size: 13px; }
+    .cart-preview small { color: var(--muted); font-size: 11px; }
+    .note {
+      border-left: 3px solid #d4a348;
+      padding: 1px 0 1px 10px;
+      color: #647261;
+      font-size: 12px;
+    }
+    .note strong { color: #3b5741; }
+    .sound-list { display: grid; gap: 8px; }
+    .sound-line { display: flex; justify-content: space-between; gap: 10px; color: #647261; font-size: 12px; }
+    .sound-line span:last-child { color: #3b5741; font-weight: 750; }
+    .footer-note { margin: 13px 3px 0; color: #697865; text-align: center; font-size: 12px; }
+
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+      .side-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .side-card + .side-card { margin-top: 0; }
+    }
+    @media (max-width: 560px) {
+      .page { width: min(100% - 20px, 500px); padding-top: 12px; }
+      .topbar { margin-bottom: 11px; }
+      .brand-mark { width: 42px; height: 42px; border-radius: 14px; font-size: 23px; }
+      .brand p { font-size: 11px; }
+      .sound-button { padding: 9px 11px; font-size: 13px; }
+      .race-head { padding: 13px 14px 11px; }
+      .scene-wrap { margin: 0 7px; min-height: 230px; aspect-ratio: 4 / 3; }
+      .scene-hud { inset: 8px 8px auto; }
+      .hud-pill { padding: 6px 8px; font-size: 10px; }
+      .controls-row { padding: 12px 11px 14px; align-items: flex-end; }
+      .hint { max-width: 125px; font-size: 11px; }
+      .drive-controls { gap: 6px; }
+      .drive-button { min-width: 42px; min-height: 42px; }
+      .drive-button.go { min-width: 72px; }
+      .side-stack { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">🐂</div>
+        <div>
+          <h1>Village Cart Rally</h1>
+          <p>Friendly races, village roads, happy bullocks</p>
+        </div>
+      </div>
+      <button class="sound-button" id="soundToggle" type="button" aria-pressed="true">🔈 Sound on</button>
+    </header>
+
+    <div class="layout">
+      <section class="game-card" aria-label="Bullock cart racing game">
+        <div class="race-head">
+          <div>
+            <div class="race-title" id="routeTitle">The Riverside Road</div>
+            <div class="race-subtitle" id="modeSubtitle">A gentle ride through the countryside</div>
+          </div>
+          <div class="race-status"><span class="status-dot"></span><span id="statusText">Ready when you are</span></div>
+        </div>
+
+        <div class="scene-wrap">
+          <canvas id="gameCanvas" aria-label="Illustrated village road and bullock carts"></canvas>
+          <div class="scene-hud" aria-live="polite">
+            <div class="hud-pill"><span>Distance</span> <b id="distanceText">0 m</b></div>
+            <div class="hud-pill"><span>Position</span> <b id="positionText">—</b></div>
+            <div class="hud-pill"><span>Speed</span> <b id="speedText">0</b> <span>km/h</span></div>
+          </div>
+          <div class="scene-overlay" id="overlay">
+            <div class="overlay-panel">
+              <div class="overlay-icon" id="overlayIcon" aria-hidden="true">🌾</div>
+              <h2 id="overlayTitle">Ready for a village drive?</h2>
+              <p id="overlayMessage">Choose a route and cart, then take a friendly ride. No rush, no rough play—just a happy day out.</p>
+              <button class="primary-button" id="startButton" type="button">Start a ride</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="hint"><strong>How to drive</strong><br>← → steer · hold ↑ to go</div>
+          <div class="drive-controls" aria-label="Touch driving controls">
+            <button class="drive-button" id="leftButton" type="button" aria-label="Steer left">←</button>
+            <button class="drive-button go" id="goButton" type="button" aria-label="Go faster">▲ Go</button>
+            <button class="drive-button" id="rightButton" type="button" aria-label="Steer right">→</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-stack" aria-label="Game settings">
+        <section class="side-card">
+          <h2 class="side-title">Make it your ride</h2>
+          <div class="field">
+            <label for="routeSelect">Village route</label>
+            <select id="routeSelect">
+              <option value="river">Riverside Road</option>
+              <option value="market">Market Lane</option>
+              <option value="fields">Golden Fields</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cartSelect">Your cart</label>
+            <select id="cartSelect">
+              <option value="wood">Classic Wooden</option>
+              <option value="festival">Festival Colors</option>
+              <option value="farm">Sturdy Farm Cart</option>
+              <option value="racer">Village Racer</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="modeSelect">Ride style</label>
+            <select id="modeSelect">
+              <option value="practice">Relaxed practice</option>
+              <option value="race">Friendly race</option>
+            </select>
+          </div>
+          <div class="cart-preview">
+            <div class="cart-preview-icon" id="cartIcon" aria-hidden="true">🛞</div>
+            <div><strong id="cartName">Classic Wooden</strong><small>Looks are just for fun</small></div>
+          </div>
+          <div class="note"><strong>Kind racing:</strong> every cart is equally quick. Rest and water breaks are part of the day.</div>
+        </section>
+
+        <section class="side-card">
+          <h2 class="side-title">Listen to the village</h2>
+          <div class="sound-list">
+            <div class="sound-line"><span>Hoofbeats &amp; wheels</span><span>♪</span></div>
+            <div class="sound-line"><span>Birds &amp; breezes</span><span>♫</span></div>
+            <div class="sound-line"><span>Market &amp; finish cheers</span><span>♪</span></div>
+          </div>
+          <p class="footer-note">Use the sound button any time to mute or play the soundscape.</p>
+        </section>
+      </aside>
+    </div>
+    <p class="footer-note">A little village fun for everyone. Take breaks whenever you like.</p>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const overlay = document.getElementById("overlay");
+      const startButton = document.getElementById("startButton");
+      const routeSelect = document.getElementById("routeSelect");
+      const cartSelect = document.getElementById("cartSelect");
+      const modeSelect = document.getElementById("modeSelect");
+      const soundToggle = document.getElementById("soundToggle");
+      const held = new Set();
+      const routeInfo = {
+        river: { name: "The Riverside Road", short: "Riverside Road", ground: "#9bc47c", road: "#bd9b6b", trim: "#e5d3aa", detail: "#7bb9c6", scene: "river" },
+        market: { name: "The Bustling Market Lane", short: "Market Lane", ground: "#c5bd82", road: "#b49269", trim: "#e8d2a4", detail: "#d87751", scene: "market" },
+        fields: { name: "The Golden Field Track", short: "Golden Fields", ground: "#c4c56f", road: "#bda173", trim: "#e8d9ad", detail: "#e0b84c", scene: "fields" }
+      };
+      const carts = {
+        wood: { name: "Classic Wooden", icon: "🛞", body: "#99633d", trim: "#dbb878", cloth: "#d9c99c" },
+        festival: { name: "Festival Colors", icon: "🎨", body: "#a64043", trim: "#f1c64c", cloth: "#4b8c68" },
+        farm: { name: "Sturdy Farm Cart", icon: "🌾", body: "#596d43", trim: "#c9a15d", cloth: "#c29b63" },
+        racer: { name: "Village Racer", icon: "🏁", body: "#416b7a", trim: "#e5ca78", cloth: "#e6e1d0" }
+      };
+      const racers = [
+        { name: "Malli", lane: -0.55, distance: 19, pace: 0.94, color: "#b9513d", cloth: "#e1bc62" },
+        { name: "Kannan", lane: 0.53, distance: -18, pace: 1.02, color: "#527a50", cloth: "#dec27d" },
+        { name: "Meena", lane: 0.08, distance: -55, pace: 0.98, color: "#54728a", cloth: "#d7a68c" }
+      ];
+      const state = {
+        running: false, finished: false, distance: 0, speed: 0, lane: 0,
+        last: 0, elapsed: 0, sound: true, audio: null, raf: 0, practice: false,
+        trees: [], celebration: 0
+      };
+
+      function fitCanvas() {
+        const box = canvas.getBoundingClientRect();
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(box.width * ratio);
+        canvas.height = Math.round(box.height * ratio);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        drawScene(0);
+      }
+
+      function roundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      }
+
+      function drawTree(x, y, scale = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "#72563a";
+        ctx.fillRect(-3, 5, 6, 19);
+        ctx.fillStyle = "#547c4c";
+        ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#71965c";
+        ctx.beginPath(); ctx.arc(-6, -5, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawHouse(x, y, scale, route) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "#ead9b5";
+        ctx.fillRect(-20, -8, 40, 28);
+        ctx.fillStyle = route === "market" ? "#b9684b" : "#b57b4e";
+        ctx.beginPath(); ctx.moveTo(-25, -8); ctx.lineTo(0, -26); ctx.lineTo(25, -8); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#735640";
+        ctx.fillRect(-4, 5, 9, 15);
+        ctx.fillStyle = "#9cb6a0";
+        ctx.fillRect(-15, 0, 8, 7);
+        ctx.fillRect(10, 0, 7, 7);
+        ctx.restore();
+      }
+
+      function drawOx(x, y, scale, color, cloth) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "#493e32";
+        ctx.beginPath(); ctx.ellipse(-10, 0, 8, 15, -.12, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(10, 0, 8, 15, .12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.ellipse(-10, -11, 5, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(10, -11, 5, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#f3ead4"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-15, -16); ctx.quadraticCurveTo(-22, -24, -23, -18); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(15, -16); ctx.quadraticCurveTo(22, -24, 23, -18); ctx.stroke();
+        ctx.fillStyle = cloth;
+        roundedRect(-21, -1, 42, 4, 2); ctx.fill();
+        ctx.fillStyle = "#d4b768";
+        ctx.beginPath(); ctx.arc(0, 1, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawCart(x, y, scale, palette, name, player = false) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = player ? 1 : .9;
+        drawOx(0, -28, 0.72, palette.body, palette.cloth);
+        ctx.strokeStyle = "#60492f";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-8, -20); ctx.lineTo(-8, -7); ctx.moveTo(8, -20); ctx.lineTo(8, -7); ctx.stroke();
+        ctx.fillStyle = "#473d30";
+        ctx.beginPath(); ctx.ellipse(-16, 5, 5, 10, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(16, 5, 5, 10, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = palette.trim;
+        roundedRect(-22, -8, 44, 18, 5); ctx.fill();
+        ctx.fillStyle = palette.body;
+        roundedRect(-18, -6, 36, 12, 3); ctx.fill();
+        ctx.fillStyle = palette.trim;
+        ctx.fillRect(-21, -2, 42, 3);
+        ctx.fillStyle = "#413b32";
+        ctx.beginPath(); ctx.arc(0, -1, 3, 0, Math.PI * 2); ctx.fill();
+        if (player) {
+          ctx.fillStyle = "#293b31";
+          ctx.font = "700 9px system-ui";
+          ctx.textAlign = "center";
+          ctx.fillText(name, 0, 24);
+        }
+        ctx.restore();
+      }
+
+      function drawScene(timestamp) {
+        const rect = canvas.getBoundingClientRect();
+        const w = rect.width || 700;
+        const h = rect.height || 394;
+        const route = routeInfo[routeSelect.value];
+        const scale = w / 700;
+        const motion = state.running ? state.distance * 2.3 : timestamp * 0.012;
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+        ctx.scale(scale, scale);
+        const worldH = h / scale;
+        const horizon = worldH * .36;
+
+        const sky = ctx.createLinearGradient(0, 0, 0, horizon + 40);
+        sky.addColorStop(0, "#a9d8dd");
+        sky.addColorStop(1, "#e5e9bd");
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, 700, horizon + 45);
+        ctx.fillStyle = "#f4db91";
+        ctx.beginPath(); ctx.arc(570, 53, 25, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff75";
+        ctx.beginPath(); ctx.ellipse(130, 53, 31, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(148, 50, 23, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = route.ground; ctx.fillRect(0, horizon, 700, worldH - horizon);
+        ctx.fillStyle = "#87ad70";
+        ctx.beginPath(); ctx.moveTo(0, horizon + 17); ctx.quadraticCurveTo(140, horizon - 12, 260, horizon + 13); ctx.lineTo(260, horizon + 38); ctx.lineTo(0, horizon + 45); ctx.fill();
+        ctx.fillStyle = "#88ac73";
+        ctx.beginPath(); ctx.moveTo(390, horizon + 9); ctx.quadraticCurveTo(530, horizon - 12, 700, horizon + 17); ctx.lineTo(700, horizon + 47); ctx.lineTo(390, horizon + 34); ctx.fill();
+
+        if (route.scene === "river") {
+          ctx.fillStyle = route.detail;
+          ctx.beginPath(); ctx.moveTo(0, horizon + 28); ctx.quadraticCurveTo(100, horizon + 10, 178, horizon + 37); ctx.lineTo(180, horizon + 53); ctx.lineTo(0, horizon + 59); ctx.fill();
+          ctx.strokeStyle = "#d2f0db"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(22, horizon + 43); ctx.quadraticCurveTo(73, horizon + 31, 119, horizon + 46); ctx.stroke();
+        }
+        if (route.scene === "market") {
+          drawHouse(85, horizon + 10, .72, "market");
+          drawHouse(612, horizon + 4, .65, "market");
+          ctx.fillStyle = "#dc9a56"; ctx.fillRect(208, horizon + 7, 22, 14);
+          ctx.fillStyle = "#f1da95"; ctx.fillRect(205, horizon + 5, 28, 4);
+        } else {
+          drawHouse(81, horizon + 9, .64, route.scene);
+          drawHouse(615, horizon + 5, .55, route.scene);
+        }
+
+        for (let i = 0; i < 10; i++) {
+          const y = horizon + 25 + ((i * 47 + motion * .7) % Math.max(worldH - horizon - 12, 1));
+          const depth = (y - horizon) / (worldH - horizon);
+          const side = i % 2 ? 1 : -1;
+          const x = side < 0 ? 45 + depth * 92 : 655 - depth * 92;
+          if (y < horizon + 25) continue;
+          if (route.scene === "fields" && i % 3 === 0) {
+            ctx.strokeStyle = "#829a50";
+            ctx.lineWidth = 1 + depth * 2;
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 13 * side * depth, y - 15 * depth); ctx.stroke();
+            ctx.fillStyle = "#f5d875"; ctx.beginPath(); ctx.arc(x + 13 * side * depth, y - 15 * depth, 2 + depth * 2, 0, Math.PI * 2); ctx.fill();
+          } else {
+            drawTree(x, y, .25 + depth * .78);
+          }
+        }
+
+        const roadTop = 265;
+        const roadLeftTop = 306;
+        const roadRightTop = 394;
+        const curve = Math.sin(motion * .003) * 28;
+        ctx.fillStyle = route.trim;
+        ctx.beginPath(); ctx.moveTo(roadLeftTop + curve, horizon + 8); ctx.lineTo(roadRightTop + curve, horizon + 8); ctx.lineTo(roadTop + 40, worldH + 10); ctx.lineTo(roadTop - 40, worldH + 10); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = route.road;
+        ctx.beginPath(); ctx.moveTo(roadLeftTop + curve + 5, horizon + 8); ctx.lineTo(roadRightTop + curve - 5, horizon + 8); ctx.lineTo(roadTop + 35, worldH + 10); ctx.lineTo(roadTop - 35, worldH + 10); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#d8bf8c66";
+        for (let i = 0; i < 12; i++) {
+          const y = horizon + ((i * 51 + motion * 1.8) % (worldH - horizon));
+          const depth = (y - horizon) / (worldH - horizon);
+          const x = roadTop + curve * depth;
+          ctx.beginPath(); ctx.ellipse(x + Math.sin(i * 6) * (8 + 22 * depth), y, 2 + 5 * depth, 1 + 2 * depth, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        for (let lane = -1; lane <= 1; lane += 2) {
+          ctx.strokeStyle = "#f5e7c77d";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([8, 12]);
+          ctx.beginPath();
+          ctx.moveTo(roadTop + curve + lane * 14, horizon + 9);
+          ctx.lineTo(roadTop + curve * 1.1 + lane * 95, worldH);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.fillStyle = "#8c704d";
+        ctx.font = "700 11px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(route.short.toUpperCase(), 350, horizon + 25);
+
+        racers.forEach((racer, i) => {
+          const relative = racer.distance - state.distance;
+          const y = worldH * .62 - relative * 1.1;
+          if (y < horizon + 30 || y > worldH + 15) return;
+          const depth = Math.max(.45, Math.min(1.05, .55 + (y - horizon) / worldH));
+          const x = roadTop + curve * .8 + racer.lane * (25 + depth * 74);
+          drawCart(x, y, depth, { body: racer.color, trim: "#d8bd7d", cloth: racer.cloth }, racer.name);
+        });
+
+        const playerX = roadTop + curve + state.lane * 72;
+        drawCart(playerX, worldH * .82, 1.05, carts[cartSelect.value], "You", true);
+        if (state.celebration > 0) {
+          ctx.fillStyle = "#fff2a1";
+          ctx.font = "900 22px system-ui";
+          ctx.fillText("✦  ✦  ✦", playerX, worldH * .72);
+        }
+        ctx.restore();
+      }
+
+      function ensureAudio() {
+        if (!state.audio) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) state.audio = new AudioContext();
+        }
+        if (state.audio?.state === "suspended") state.audio.resume();
+      }
+
+      function tone(frequency, duration, type = "sine", volume = .035, endFrequency = frequency) {
+        if (!state.sound || !state.audio) return;
+        const now = state.audio.currentTime;
+        const oscillator = state.audio.createOscillator();
+        const gain = state.audio.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, now);
+        oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), now + duration);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(.001, now + duration);
+        oscillator.connect(gain); gain.connect(state.audio.destination);
+        oscillator.start(now); oscillator.stop(now + duration);
+      }
+
+      function playStartChime() {
+        tone(523, .13, "sine", .055);
+        setTimeout(() => tone(659, .16, "sine", .045), 140);
+        setTimeout(() => tone(784, .2, "sine", .045), 300);
+      }
+
+      function soundscape() {
+        if (!state.running || !state.sound) return;
+        const beat = state.audio?.currentTime || 0;
+        tone(145 + (Math.sin(beat * 2) + 1) * 12, .07, "triangle", .025, 110);
+        if (Math.floor(state.elapsed * 2) % 4 === 0) tone(620, .12, "sine", .018, 780);
+        if (Math.random() > .68) tone(900 + Math.random() * 500, .055, "sine", .012, 1200);
+        if (routeSelect.value === "market" && Math.random() > .55) tone(260, .1, "triangle", .012, 340);
+      }
+
+      function beginRide() {
+        ensureAudio();
+        state.practice = modeSelect.value === "practice";
+        state.running = true;
+        state.finished = false;
+        state.distance = 0;
+        state.speed = 0;
+        state.lane = 0;
+        state.elapsed = 0;
+        state.celebration = 0;
+        state.last = performance.now();
+        racers.forEach((racer, i) => racer.distance = [19, -18, -55][i]);
+        overlay.hidden = true;
+        document.getElementById("statusText").textContent = state.practice ? "Easy-going practice" : "Race is on!";
+        playStartChime();
+        cancelAnimationFrame(state.raf);
+        state.raf = requestAnimationFrame(tick);
+      }
+
+      function finishRide() {
+        state.running = false;
+        state.finished = true;
+        state.speed = 0;
+        state.celebration = 1;
+        document.getElementById("statusText").textContent = "Lovely ride!";
+        overlay.hidden = false;
+        document.getElementById("overlayIcon").textContent = "🎉";
+        document.getElementById("overlayTitle").textContent = state.practice ? "Lovely village drive!" : "You reached the finish!";
+        document.getElementById("overlayMessage").textContent = state.practice
+          ? "Well done! Take a rest and a water break before the next ride."
+          : `Well raced! You finished in ${Math.max(1, Math.round(state.elapsed))} seconds. Your bullocks deserve a nice rest and fresh water.`;
+        startButton.textContent = "Ride again";
+        tone(784, .14, "sine", .05);
+        setTimeout(() => tone(988, .22, "sine", .04), 150);
+      }
+
+      function tick(now) {
+        const dt = Math.min((now - state.last) / 1000, .05);
+        state.last = now;
+        state.elapsed += dt;
+        const accelerating = held.has("up") || held.has("go");
+        const steering = (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0);
+        const maxSpeed = state.practice ? 56 : 74;
+        const targetSpeed = accelerating ? maxSpeed : (state.practice ? 24 : 34);
+        state.speed += (targetSpeed - state.speed) * Math.min(1, dt * (accelerating ? 1.7 : 1.2));
+        state.lane = Math.max(-1, Math.min(1, state.lane + steering * dt * 1.15));
+        const rate = state.practice ? .95 : 1.2;
+        state.distance += state.speed * dt * rate;
+        racers.forEach(racer => {
+          if (!state.practice) racer.distance += racer.pace * (32 + (accelerating ? 12 : 0)) * dt;
+        });
+        if (Math.floor(state.elapsed * 2) !== Math.floor((state.elapsed - dt) * 2)) soundscape();
+        document.getElementById("distanceText").textContent = state.practice ? `${Math.floor(state.distance)} m` : `${Math.min(1000, Math.floor(state.distance))} / 1,000 m`;
+        document.getElementById("speedText").textContent = String(Math.round(state.speed));
+        const place = 1 + racers.filter(racer => racer.distance > state.distance).length;
+        document.getElementById("positionText").textContent = state.practice ? "Practice" : `${place} of 4`;
+        drawScene(now);
+        if (!state.practice && state.distance >= 1000) {
+          state.distance = 1000;
+          finishRide();
+          drawScene(now);
+          return;
+        }
+        state.raf = requestAnimationFrame(tick);
+      }
+
+      function setHold(key, isHeld, button) {
+        if (isHeld) held.add(key); else held.delete(key);
+        button?.classList.toggle("pressed", isHeld);
+      }
+
+      function bindHold(id, key) {
+        const button = document.getElementById(id);
+        button.addEventListener("pointerdown", event => {
+          event.preventDefault();
+          button.setPointerCapture(event.pointerId);
+          setHold(key, true, button);
+        });
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach(type =>
+          button.addEventListener(type, () => setHold(key, false, button))
+        );
+      }
+
+      window.addEventListener("keydown", event => {
+        const keys = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", " ": "up" };
+        const key = keys[event.key];
+        if (!key) return;
+        event.preventDefault();
+        held.add(key);
+      });
+      window.addEventListener("keyup", event => {
+        const keys = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", " ": "up" };
+        if (keys[event.key]) held.delete(keys[event.key]);
+      });
+      window.addEventListener("blur", () => held.clear());
+
+      bindHold("leftButton", "left");
+      bindHold("rightButton", "right");
+      bindHold("goButton", "go");
+      startButton.addEventListener("click", beginRide);
+      routeSelect.addEventListener("change", () => {
+        document.getElementById("routeTitle").textContent = routeInfo[routeSelect.value].name;
+        drawScene(0);
+      });
+      cartSelect.addEventListener("change", () => {
+        const cart = carts[cartSelect.value];
+        document.getElementById("cartIcon").textContent = cart.icon;
+        document.getElementById("cartName").textContent = cart.name;
+        drawScene(0);
+      });
+      modeSelect.addEventListener("change", () => {
+        document.getElementById("modeSubtitle").textContent = modeSelect.value === "practice"
+          ? "A gentle ride through the countryside"
+          : "A friendly 1,000 metre village race";
+      });
+      soundToggle.addEventListener("click", () => {
+        state.sound = !state.sound;
+        soundToggle.textContent = state.sound ? "🔈 Sound on" : "🔇 Sound off";
+        soundToggle.setAttribute("aria-pressed", String(state.sound));
+        if (state.sound) { ensureAudio(); tone(660, .12, "sine", .04); }
+      });
+      window.addEventListener("resize", fitCanvas);
+      fitCanvas();
+    })();
+  </script>
+</body>
+</html>
