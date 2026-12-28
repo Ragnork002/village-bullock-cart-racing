@@ -359,7 +359,7 @@
           </div>
           <div class="cart-preview">
             <div class="cart-preview-icon" id="cartIcon" aria-hidden="true">🛞</div>
-            <div><strong id="cartName">Classic Wooden</strong><small>Looks are just for fun</small></div>
+            <div><strong id="cartName">Classic Wooden</strong><small>Unique look · fair race speed</small></div>
           </div>
           <div class="note"><strong>Kind racing:</strong> every cart is equally quick. Rest and water breaks are part of the day.</div>
         </section>
@@ -425,6 +425,22 @@
       function roundedRect(x, y, w, h, r) {
         ctx.beginPath();
         ctx.roundRect(x, y, w, h, r);
+      }
+
+      function drawCloud(x, y, scale = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "#66868a20";
+        ctx.beginPath(); ctx.ellipse(2, 8, 39, 8, 0, 0, Math.PI * 2); ctx.fill();
+        const cloud = ctx.createLinearGradient(0, -13, 0, 8);
+        cloud.addColorStop(0, "#ffffffef");
+        cloud.addColorStop(1, "#e8f0e2d9");
+        ctx.fillStyle = cloud;
+        [[-19, 0, 15], [-5, -7, 18], [13, -3, 16], [27, 1, 11]].forEach(([cx, cy, radius]) => {
+          ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.restore();
       }
 
       function drawTree(x, y, scale = 1) {
@@ -508,9 +524,10 @@
         coat.addColorStop(1, "#665443");
         ctx.fillStyle = "#44392e";
         [-14, -7, 7, 14].forEach((legX, index) => {
-          ctx.beginPath(); ctx.roundRect(legX - 2, 1 + (index % 2) * 2, 4, 14, 2); ctx.fill();
+          const stride = state.running ? Math.sin(state.elapsed * 10 + index * Math.PI) * 1.6 : 0;
+          ctx.beginPath(); ctx.roundRect(legX - 2 + stride, 1 + (index % 2) * 2, 4, 14, 2); ctx.fill();
           ctx.fillStyle = "#b7a58a";
-          ctx.fillRect(legX - 2, 13 + (index % 2) * 2, 4, 2);
+          ctx.fillRect(legX - 2 + stride, 13 + (index % 2) * 2, 4, 2);
           ctx.fillStyle = "#44392e";
         });
         ctx.fillStyle = coat;
@@ -539,7 +556,8 @@
 
       function drawCart(x, y, scale, palette, name, player = false) {
         ctx.save();
-        ctx.translate(x, y);
+        const bounce = state.running ? Math.sin(state.elapsed * 11 + x * .02) * 1.1 : 0;
+        ctx.translate(x, y + bounce);
         ctx.scale(scale, scale);
         ctx.globalAlpha = player ? 1 : .9;
         ctx.fillStyle = "#3e342b32";
@@ -563,7 +581,7 @@
           ctx.beginPath(); ctx.arc(wheelX, 5, 5.5, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = "#705335"; ctx.lineWidth = 1;
           for (let spoke = 0; spoke < 8; spoke++) {
-            const angle = spoke * Math.PI / 4;
+            const angle = spoke * Math.PI / 4 + (state.running ? state.elapsed * 3 : 0);
             ctx.beginPath(); ctx.moveTo(wheelX, 5); ctx.lineTo(wheelX + Math.cos(angle) * 5, 5 + Math.sin(angle) * 5); ctx.stroke();
           }
           ctx.fillStyle = "#4c4031";
@@ -655,20 +673,43 @@
         const horizon = worldH * .36;
 
         const sky = ctx.createLinearGradient(0, 0, 0, horizon + 40);
-        sky.addColorStop(0, "#a9d8dd");
-        sky.addColorStop(1, "#e5e9bd");
+        sky.addColorStop(0, "#83c6d5");
+        sky.addColorStop(.72, "#c8e3dc");
+        sky.addColorStop(1, "#f2e7c4");
         ctx.fillStyle = sky; ctx.fillRect(0, 0, 700, horizon + 45);
-        ctx.fillStyle = "#f4db91";
+        const sunlight = ctx.createRadialGradient(570, 53, 8, 570, 53, 150);
+        sunlight.addColorStop(0, "#fff3c879");
+        sunlight.addColorStop(1, "#fff3c800");
+        ctx.fillStyle = sunlight;
+        ctx.fillRect(420, 0, 280, horizon + 30);
+        const sun = ctx.createRadialGradient(561, 44, 2, 570, 53, 26);
+        sun.addColorStop(0, "#fff4bf");
+        sun.addColorStop(1, "#e9b65f");
+        ctx.fillStyle = sun;
         ctx.beginPath(); ctx.arc(570, 53, 25, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ffffff75";
-        ctx.beginPath(); ctx.ellipse(130, 53, 31, 8, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(148, 50, 23, 7, 0, 0, Math.PI * 2); ctx.fill();
+        drawCloud((130 + motion * .02) % 830 - 65, 53, .78);
+        drawCloud((340 + motion * .012) % 880 - 75, 96, .48);
 
         ctx.fillStyle = route.ground; ctx.fillRect(0, horizon, 700, worldH - horizon);
         const landGlow = ctx.createLinearGradient(0, horizon, 0, worldH);
         landGlow.addColorStop(0, "#ffffff12");
         landGlow.addColorStop(1, "#5c583022");
         ctx.fillStyle = landGlow; ctx.fillRect(0, horizon, 700, worldH - horizon);
+        ctx.fillStyle = "#8ea985";
+        ctx.beginPath();
+        ctx.moveTo(0, horizon + 32);
+        ctx.quadraticCurveTo(95, horizon - 3, 174, horizon + 28);
+        ctx.quadraticCurveTo(267, horizon - 9, 352, horizon + 31);
+        ctx.quadraticCurveTo(490, horizon - 17, 570, horizon + 22);
+        ctx.quadraticCurveTo(640, horizon + 4, 700, horizon + 31);
+        ctx.lineTo(700, horizon + 60); ctx.lineTo(0, horizon + 60); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#9db780";
+        ctx.beginPath();
+        ctx.moveTo(0, horizon + 42);
+        ctx.quadraticCurveTo(119, horizon + 10, 238, horizon + 43);
+        ctx.quadraticCurveTo(349, horizon + 12, 453, horizon + 46);
+        ctx.quadraticCurveTo(577, horizon + 7, 700, horizon + 42);
+        ctx.lineTo(700, horizon + 75); ctx.lineTo(0, horizon + 75); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#789b63";
         ctx.beginPath(); ctx.moveTo(0, horizon + 25); ctx.quadraticCurveTo(98, horizon - 6, 225, horizon + 22); ctx.quadraticCurveTo(310, horizon + 38, 365, horizon + 20); ctx.lineTo(365, horizon + 54); ctx.lineTo(0, horizon + 60); ctx.fill();
         ctx.fillStyle = "#a6bb7c";
@@ -678,7 +719,7 @@
         ctx.fillStyle = "#a4b777";
         ctx.beginPath(); ctx.moveTo(405, horizon + 45); ctx.quadraticCurveTo(557, horizon + 10, 700, horizon + 49); ctx.lineTo(700, horizon + 78); ctx.lineTo(399, horizon + 73); ctx.fill();
 
-        for (let i = 0; i < 95; i++) {
+        for (let i = 0; i < 150; i++) {
           const x = (i * 83 + 17) % 700;
           const y = horizon + 52 + ((i * 47 + Math.floor(motion * .18)) % Math.max(worldH - horizon - 48, 1));
           const size = .5 + ((i * 13) % 10) / 10;
@@ -837,12 +878,17 @@
         });
 
         const playerX = 350;
-        drawCart(playerX, worldH * .82, 1.05, carts[cartSelect.value], "You", true);
+        drawCart(playerX, worldH * .84, 1.24, carts[cartSelect.value], "You", true);
         if (state.celebration > 0) {
           ctx.fillStyle = "#fff2a1";
           ctx.font = "900 22px system-ui";
           ctx.fillText("✦  ✦  ✦", playerX, worldH * .72);
         }
+        const vignette = ctx.createRadialGradient(350, worldH * .48, worldH * .16, 350, worldH * .48, worldH * .9);
+        vignette.addColorStop(0, "#20352b00");
+        vignette.addColorStop(1, "#20352b35");
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, 700, worldH);
         ctx.restore();
       }
 
